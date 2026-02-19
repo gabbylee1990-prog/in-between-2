@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>In-Between Tracker</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+
+    <!-- ═══════════════════════════════════════════════
+         LOBBY SCREEN  (shown first)
+    ════════════════════════════════════════════════ -->
+    <div id="lobbyScreen" class="screen active">
+      <div class="bg-shapes" aria-hidden="true">
+        <span></span><span></span><span></span>
+      </div>
+
+      <div class="signin-card">
+        <div class="brand">
+          <div class="logo">IB</div>
+          <div>
+            <p class="eyebrow">Card Night</p>
+            <h1>In-Between</h1>
+          </div>
+        </div>
+
+        <p class="signin-subtitle">Host a new game and share the code, or enter a code to join a friend's session.</p>
+
+        <button class="primary big" id="hostGameBtn">🎲 Host New Game</button>
+
+        <div class="divider-row"><span>or join existing</span></div>
+
+        <div class="join-row">
+          <input type="text" id="joinCodeInput" placeholder="Enter game code  e.g. KITE-42"
+                 autocomplete="off" autocapitalize="characters" spellcheck="false" />
+          <button class="outline" id="joinGameBtn">Join</button>
+        </div>
+
+        <p class="subtext" id="lobbyError" style="color:var(--red);display:none"></p>
+
+        <!-- Shown after hosting -->
+        <div id="gameCodeDisplay" class="hidden">
+          <p class="label">Your Game Code — share with friends</p>
+          <div class="code-badge">
+            <span id="gameCodeText"></span>
+            <button class="ghost copy-btn" id="copyCodeBtn">Copy</button>
+          </div>
+          <p class="subtext">Friends can enter this code on their device to join.</p>
+        </div>
+
+        <div id="connectionStatus" class="conn-status connecting">Connecting…</div>
+      </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════════════
+         SIGN-IN SCREEN
+    ════════════════════════════════════════════════ -->
+    <div id="signinScreen" class="screen">
+      <div class="bg-shapes" aria-hidden="true">
+        <span></span><span></span><span></span>
+      </div>
+
+      <div class="signin-card">
+        <div class="brand">
+          <div class="logo">IB</div>
+          <div>
+            <p class="eyebrow">Card Night · <span id="signinGameCode" class="code-inline"></span></p>
+            <h1>Join Session</h1>
+          </div>
+        </div>
+
+        <p class="signin-subtitle">Enter your name and top up your wallet to join the game.</p>
+
+        <form id="signinForm" class="signin-form">
+          <label>
+            Your Name
+            <input type="text" id="signinName" placeholder="e.g. Alex" required autocomplete="off" />
+          </label>
+          <label>
+            Starting Wallet (SGD)
+            <div class="wallet-presets">
+              <button type="button" class="preset-btn" data-val="5">$5</button>
+              <button type="button" class="preset-btn" data-val="10">$10</button>
+              <button type="button" class="preset-btn" data-val="20">$20</button>
+              <button type="button" class="preset-btn" data-val="50">$50</button>
+            </div>
+            <input type="number" id="signinWallet" placeholder="or type amount" min="1" step="0.01" required />
+          </label>
+          <button class="primary big" type="submit">Join Game</button>
+        </form>
+
+        <div id="waitingList" class="waiting-list hidden">
+          <p class="label">Players Joined</p>
+          <div id="waitingPlayers" class="waiting-players"></div>
+          <button class="primary big" id="startGameBtn" style="display:none">▶ Start Game</button>
+          <p class="subtext" id="waitingForHost" style="display:none">Waiting for host to start the game…</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════════════
+         GAME SCREEN
+    ════════════════════════════════════════════════ -->
+    <div id="gameScreen" class="screen">
+      <div class="bg-shapes" aria-hidden="true">
+        <span></span><span></span><span></span>
+      </div>
+
+      <header class="site-header">
+        <div class="brand">
+          <div class="logo">IB</div>
+          <div>
+            <p class="eyebrow">Card Night</p>
+            <h1>In-Between</h1>
+          </div>
+        </div>
+        <div class="header-actions">
+          <span class="game-code-chip" id="headerGameCode"></span>
+          <button class="ghost" id="addPlayerBtn">+ Add Player</button>
+          <button class="outline" id="newRoundBtn">New Round</button>
+          <button class="ghost danger" id="endGameBtn">End Game</button>
+        </div>
+      </header>
+
+      <main class="layout">
+
+        <!-- POT -->
+        <section class="panel pot-panel">
+          <div class="panel-header">
+            <h2>Live Pot</h2>
+            <span class="chip green">In Play</span>
+          </div>
+          <p class="pot-total" id="potTotal">$0.00</p>
+          <p class="subtext">Contributions accumulate until someone wins or the pot empties.</p>
+
+          <div class="pot-stats">
+            <div class="stat-box">
+              <p class="label">Largest Single Bet</p>
+              <p class="value" id="largestBet">$0.00</p>
+            </div>
+            <div class="stat-box">
+              <p class="label">Total Rounds</p>
+              <p class="value" id="totalRounds">0</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- BET / WIN / LOSE PANEL -->
+        <section class="panel bet-panel">
+          <div class="panel-header">
+            <h2>Place a Bet</h2>
+            <span class="chip">Win pulls from pot · Loss adds to pot</span>
+          </div>
+          <p class="subtext">Select a player and bet amount. <strong>Win</strong> = pot pays player. <strong>Lose / Post</strong> = player pays pot. <strong>Post</strong> doubles the bet (matching card penalty).</p>
+
+          <label>
+            Player Betting
+            <select id="betPlayerSelect"></select>
+          </label>
+
+          <div class="chip-row">
+            <button class="chip-btn" data-betamount="0.20">20¢</button>
+            <button class="chip-btn" data-betamount="1">$1</button>
+            <button class="chip-btn" data-betamount="2">$2</button>
+            <button class="chip-btn" data-betamount="5">$5</button>
+            <button class="chip-btn" data-betamount="10">$10</button>
+          </div>
+          <div class="custom-row">
+            <input type="number" id="betCustom" min="0.01" step="0.01" placeholder="Custom bet" />
+            <button class="outline" id="setBetCustom">Set</button>
+          </div>
+
+          <button class="allin-btn" id="allInBtn" disabled>🔥 All In — <span id="allInAmount">$0.00</span></button>
+
+          <p class="current-bet-label">Current Bet: <strong id="currentBetDisplay">—</strong></p>
+
+          <div class="outcome-row">
+            <button class="outcome-btn win" id="winBtn" disabled>Win</button>
+            <button class="outcome-btn lose" id="loseBtn" disabled>Lose</button>
+            <button class="outcome-btn post" id="postBtn" disabled>Post (x2)</button>
+          </div>
+          <p class="subtext" id="betWarning" style="color:var(--red);display:none"></p>
+        </section>
+
+        <!-- PLAYERS / WALLETS -->
+        <section class="panel players-panel">
+          <div class="panel-header">
+            <h2>Players &amp; Wallets</h2>
+            <span class="chip">Live P&amp;L</span>
+          </div>
+          <div id="playerCards" class="player-cards"></div>
+        </section>
+
+        <!-- LEDGER -->
+        <section class="panel ledger-panel">
+          <div class="panel-header">
+            <h2>Ledger</h2>
+            <button class="ghost" id="clearLedgerBtn">Clear</button>
+          </div>
+          <div id="ledgerList" class="ledger-list"></div>
+          <p class="subtext" id="ledgerEmpty">No activity yet.</p>
+        </section>
+
+      </main>
+
+      <footer class="site-footer">
+        <div>
+          <p class="label">Session Summary</p>
+          <p class="subtext" id="footerSummary">Game in progress…</p>
+        </div>
+        <button class="primary" id="summaryBtn">Show Summary</button>
+      </footer>
+    </div>
+
+    <!-- ═══════════════════════════════════════════════
+         SUMMARY MODAL
+    ════════════════════════════════════════════════ -->
+    <div id="summaryModal" class="modal-overlay hidden">
+      <div class="modal">
+        <div class="modal-header">
+          <h2>Game Summary</h2>
+          <button class="ghost" id="closeSummaryBtn">✕</button>
+        </div>
+        <div id="summaryContent" class="summary-content"></div>
+
+        <div class="settle-section">
+          <div class="settle-header">
+            <span class="settle-title">💸 Settle Up</span>
+            <span class="settle-subtitle">Who pays whom</span>
+          </div>
+          <div id="settleList" class="settle-list"></div>
+        </div>
+
+        <div class="modal-footer">
+          <button class="outline" id="closeSummaryBtn2">Close</button>
+          <button class="primary" id="newGameBtn">New Game</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════════════
+         ADD PLAYER MODAL (mid-game)
+    ════════════════════════════════════════════════ -->
+    <div id="addPlayerModal" class="modal-overlay hidden">
+      <div class="modal">
+        <div class="modal-header">
+          <h2>Add Player</h2>
+          <button class="ghost" id="closeAddPlayerBtn">✕</button>
+        </div>
+        <form id="addPlayerForm" class="signin-form">
+          <label>
+            Name
+            <input type="text" id="addPlayerName" placeholder="Player name" required autocomplete="off" />
+          </label>
+          <label>
+            Wallet Amount (SGD)
+            <input type="number" id="addPlayerWallet" placeholder="e.g. 10" min="1" step="0.01" required />
+          </label>
+          <button class="primary big" type="submit">Add to Game</button>
+        </form>
+      </div>
+    </div>
+
+    <script type="module" src="app.js"></script>
+  </body>
+</html>
